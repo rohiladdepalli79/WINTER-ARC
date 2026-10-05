@@ -279,15 +279,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
   .dots{background:radial-gradient(circle at 50% 50%,var(--accent) 0 1.9px,transparent 2.5px) 0 0/4.5px 4.5px;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 }
 .dayrow .num,.prog .n{font-weight:500}
-/* home: typographic field-note header, no butterfly artwork */
-.home-intro{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:18px -24px 18px;padding:22px 24px 24px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;background:rgba(255,255,255,.08)}
-.home-intro .eyebrow{font-family:var(--px);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-.home-day{display:flex;align-items:baseline;gap:7px;line-height:.86}
-.home-day .label{font-family:var(--px);font-size:10px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
-.home-day .n{font-family:var(--serif);font-size:92px;font-weight:300;letter-spacing:-.045em}
-.home-day .of{font-family:var(--serif);font-size:24px;color:var(--muted)}
-.home-note{max-width:150px;font-family:var(--serif);font-size:18px;line-height:1.08;text-align:right;margin:0}
-.home-note small{display:block;margin-top:8px;font-family:var(--px);font-size:8px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hero-art{position:relative;margin:12px -24px 0;height:min(70vw,310px)}
+.hero-art canvas{display:block;width:100%;height:100%}
+.hero-art .dayrow{position:absolute;left:24px;bottom:0;margin:0}
+.dayrow .num{font-size:84px}
 .mk{width:30px;height:24px;display:block;flex:none}
 .corner{position:fixed;z-index:2;font-size:8px;color:var(--ink);pointer-events:none;opacity:.9}
 .corner canvas{width:36px;height:28px;display:block}
@@ -324,7 +319,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 </style>
 </head>
 <body>
-<div class="corner tl">WINTER ARC</div><div class="corner tr">84 DAYS</div><div class="corner bl">FIELD NOTE</div><div class="corner br">DISCIPLINE</div>
+<div class="corner tl">@WINTERARC</div><div class="corner tr"><canvas data-mark width="36" height="28"></canvas></div><div class="corner bl"><canvas data-mark data-pose="1" width="36" height="28"></canvas></div><div class="corner br">@WINTERARC</div>
 <div id="app"><main id="view"></main></div><canvas id="dissolve" hidden></canvas>
 <div class="nav"><nav aria-label="Main">
   <button data-tab="home">Home</button><button data-tab="today">Today</button><button data-tab="rank">Rank</button><button data-tab="profile">Profile</button>
@@ -400,7 +395,7 @@ Smoother.prototype.apply=function(lms,vw,vh,t){
       var miss=p.miss+dtms;
       o={x:p.x,y:p.y,v:Math.max(v,p.gv*(1-0.6*miss/450)),gv:p.gv,miss:miss};
     }else{
-      var sp=Math.hypot(x-p.x,y-p.y)/Math.max(vw,vh)*(33/dtms), a=clamp(0.42+sp*16,0.42,0.92);
+      var sp=Math.hypot(x-p.x,y-p.y)/Math.max(vw,vh)*(33/dtms), a=clamp(0.25+sp*18,0.25,0.85);
       o={x:p.x+(x-p.x)*a,y:p.y+(y-p.y)*a,v:v>=0.25?Math.max(v,p.v*0.85):v,gv:v>=0.4?v:(v>=0.25?p.gv:0),miss:0};
     }
     out[i]=o;
@@ -451,15 +446,14 @@ function bodyScale(P){
   return Math.max(t,l,sw,1e-3);
 }
 function isProne(P){
-  var M=mids(P), L=M.a||M.k; if(!M.s||!M.h||!L) return false;
-  var ys=[M.s.y,M.h.y,L.y], xs=[M.s.x,M.h.x,L.x];
+  var M=mids(P); if(!M.s||!M.h||!M.a) return false;
+  var ys=[M.s.y,M.h.y,M.a.y], xs=[M.s.x,M.h.x,M.a.x];
   var ext=Math.max.apply(null,ys)-Math.min.apply(null,ys), exx=Math.max.apply(null,xs)-Math.min.apply(null,xs), sw=Math.abs(P[11].x-P[12].x);
-  return ext<2.55*Math.max(exx,sw,0.05*bodyScale(P));
+  return ext<2.2*Math.max(exx,sw,0.05*bodyScale(P));
 }
 function isUpright(P){
-  var M=mids(P), L=M.a||M.k; if(!M.s||!M.h||!L) return false;
-  var torso=Math.max(0.001,Math.abs(M.s.y-M.h.y));
-  return M.s.y<M.h.y && M.h.y<L.y && Math.abs(M.s.x-M.h.x)<1.05*torso && !isProne(P);
+  var M=mids(P); if(!M.s||!M.h||!M.a) return false;
+  return M.s.y<M.h.y && M.h.y<M.a.y && Math.abs(M.s.x-M.h.x)<0.8*Math.abs(M.s.y-M.h.y) && !isProne(P);
 }
 function visSide(P,ids,mv){ return Math.min.apply(null,ids.map(function(i){return P[i].v;}))>=mv; }
 function sideIds(near){ return near==='R'?[12,14,16,24,26,28]:[11,13,15,23,25,27]; }
@@ -544,12 +538,9 @@ function mSquat(c){
   return {p:p,issues:issues,dbg:{knee:knee,r:r,t:t,pA:pA,pB:pB,pC:pC}};
 }
 function stagger(P,view){
-  var a=[P[27],P[28]], k=[P[25],P[26]], r=hipFloor(P);
-  if(!r||r<=0) return null;
-  var haveA=a[0].v>=VMIN&&a[1].v>=VMIN, haveK=k[0].v>=VMIN&&k[1].v>=VMIN;
-  if(haveA) return (view==='front'?Math.abs(a[0].y-a[1].y):Math.abs(a[0].x-a[1].x))/r;
-  if(haveK) return (view==='front'?Math.abs(k[0].y-k[1].y):Math.abs(k[0].x-k[1].x))/(Math.max(r,0.35*bodyScale(P)));
-  return null;
+  var a=[P[27],P[28]]; if(a[0].v<VMIN||a[1].v<VMIN) return null;
+  var r=hipFloor(P); if(!r||r<=0) return null;
+  return (view==='front'?Math.abs(a[0].y-a[1].y):Math.abs(a[0].x-a[1].x))/r;
 }
 function stagMin(view,m){ return view==='front'?m.stagF:m.stagS; }
 function mLunge(c){      // left/right asymmetry is normal: judge by the leg that bends most, and tolerate a missing leg
@@ -620,7 +611,7 @@ var EXS={
     tip:'Lean your phone on the floor about 1.5 m away. Face it or turn sideways, with your whole body in frame.',
     rules:['Arms fully straight at the top','Chest and shoulders drop until elbows reach about 90\u00B0','Hips stay in line (checked when the camera sees you from the side)'],
     need:[G.SHOULDERS,G.ELBOWS,G.WRISTS,G.HIPS,G.ANKLES], shallow:'Go lower', topName:'TOP',
-    P:{peak:0.72,end:0.14,tol:0.12,tilt:20,sym:0.38}, F:{peak:0.58,end:0.22,tol:0.17,tilt:28,sym:0.28}, measure:mPush,
+    P:{peak:0.85,end:0.12,tol:0.09,tilt:16,sym:0.45}, F:{peak:0.6,end:0.22,tol:0.14,tilt:24,sym:0.3}, measure:mPush,
     position:function(c){ if(!isProne(c.P)) return 'GET INTO PUSH-UP POSITION'; var h=pushH(c.P); if(h==null||h<=0) return 'PLANT YOUR HANDS'; return null; },
     baseOf:function(P){ return {h:pushH(P)}; },
     adapt:function(c,r,e){ var h=r.dbg.h; if(h==null||!e.base.h) return; if(h>e.base.h) e.base.h+=(h-e.base.h)*0.3; else if(r.p<0.12) e.base.h+=(h-e.base.h)*0.02; }},
@@ -629,7 +620,7 @@ var EXS={
     tip:'Put your phone about 2 m away at hip height. Face it or turn sideways, with your whole body in frame.',
     rules:['Stand fully tall at the top','Drop until hips reach about knee height','Keep your chest up and knees out'],
     need:[G.HEAD,G.SHOULDERS,G.HIPS,G.KNEES,G.ANKLES], shallow:'Go deeper', topName:'STANDING',
-    P:{peak:0.64,end:0.14,lean:72,cave:0.58}, F:{peak:0.54,end:0.22,lean:82,cave:0.46}, measure:mSquat,
+    P:{peak:0.75,end:0.12,lean:65,cave:0.65}, F:{peak:0.55,end:0.22,lean:75,cave:0.5}, measure:mSquat,
     position:function(c){ return isUpright(c.P)?null:'STAND UP TALL'; },
     baseOf:function(P){ return {r:hipFloor(P),t:thighDrop(P)}; },
     adapt:function(c,r,e){ var v=r.dbg.r; if(v!=null&&e.base.r){ if(v>e.base.r) e.base.r+=(v-e.base.r)*0.3; else if(r.p<0.12) e.base.r+=(v-e.base.r)*0.02; }
@@ -639,7 +630,7 @@ var EXS={
     tip:'Put your phone about 2 m away. Stand in a split stance, front or side on, and stay in it for the set.',
     rules:['Start tall in a split stance','Lower until your front knee reaches about 90\u00B0','Push back up to standing'],
     need:[G.HEAD,G.SHOULDERS,G.HIPS,G.KNEES,G.ANKLES], shallow:'Go deeper', topName:'STANDING',
-    P:{peak:0.64,end:0.14,lean:68,stagF:0.06,stagS:0.24}, F:{peak:0.52,end:0.22,lean:78,stagF:0.045,stagS:0.18}, measure:mLunge,
+    P:{peak:0.75,end:0.12,lean:60,stagF:0.08,stagS:0.3}, F:{peak:0.55,end:0.22,lean:70,stagF:0.06,stagS:0.22}, measure:mLunge,
     position:function(c){ if(!isUpright(c.P)) return 'STAND UP TALL'; var s=stagger(c.P,c.view); return (s!=null&&s<stagMin(c.view,c.m))?'STEP INTO LUNGE STANCE':null; },
     baseOf:function(P){ var o={r:hipFloor(P),t:thighDrop(P)}; legInfo(P).forEach(function(l){ o['k'+l.side]=l.knee; }); return o; },
     adapt:function(c,r,e){ var v=r.dbg.r; if(v!=null&&e.base.r){ if(v>e.base.r) e.base.r+=(v-e.base.r)*0.3; else if(r.p<0.12) e.base.r+=(v-e.base.r)*0.02; } }},
@@ -648,7 +639,7 @@ var EXS={
     tip:'Lie down with your phone on the floor beside you or at your feet, knees bent, so your whole body is in frame. Any angle works.',
     rules:['Start lying back with knees bent','Sit up until your chest nears your knees','Lower all the way down each rep'],
     need:[G.SHOULDERS,G.HIPS,G.KNEES], shallow:'Sit up higher', topName:'DOWN',
-    P:{peak:0.68,end:0.17}, F:{peak:0.54,end:0.26}, measure:mSitup,
+    P:{peak:0.8,end:0.15}, F:{peak:0.6,end:0.25}, measure:mSitup,
     position:function(c){
       var M=mids(c.P); if(!M.s||!M.h) return 'LIE BACK, KNEES BENT';
       var side=Math.abs(M.s.y-M.h.y)<0.6*Math.abs(M.s.x-M.h.x), rise=situpRise(c.P), sc=situpScale(c.P);
@@ -659,7 +650,7 @@ var EXS={
     tip:'Stand about 2 m from the phone with room to jump. Facing the camera checks arms and legs; side-on checks arms only.',
     rules:['Arms go overhead','Feet land wider than your shoulders (checked when facing the camera)','Return to feet together, arms down'],
     need:[G.HEAD,G.SHOULDERS,G.WRISTS,G.HIPS,G.ANKLES], shallow:'Open arms and legs fully', topName:'DOWN',
-    P:{peak:0.72,end:0.12}, F:{peak:0.58,end:0.22}, measure:mJack,
+    P:{peak:0.85,end:0.1}, F:{peak:0.65,end:0.2}, measure:mJack,
     position:function(c){ return isUpright(c.P)?null:'STAND UP TALL'; },
     baseOf:function(){ return {}; }, adapt:function(){}},
   plank:{name:'Plank',kind:'hold',min:30,minLabel:'30 seconds',target:60,
@@ -702,65 +693,40 @@ Engine.prototype.inVis=function(p,mrg){ var v=this.vis,w=v.x1-v.x0,h=v.y1-v.y0,m
   return p.x>=v.x0+m*w&&p.x<=v.x1-m*w&&p.y>=v.y0+m*h&&p.y<=v.y1-m*h; };
 /* Group-based visibility: a body part is "there" if AT LEAST ONE of its landmarks (left or right) is usable and on screen. */
 Engine.prototype.groupOk=function(P,g,mv){ var self=this; return g.ids.some(function(i){ return P[i].v>=mv&&self.inVis(P[i]); }); };
-Engine.prototype.groupStatus=function(P){ var self=this, mv=Math.min(0.4,this.ex.minVis||0.4);
-  return this.ex.need.map(function(g){ return {label:g.label,ok:P?self.groupOk(P,g,mv):false}; });
-};
-/* A usable workout pose is based on a stable torso + enough of the active limbs. Distal landmarks are soft requirements. */
-Engine.prototype.coreGroups=function(){
-  switch(this.key){
-    case 'pushup': return [[G.SHOULDERS,G.HIPS],[G.ELBOWS,G.WRISTS],[G.KNEES,G.ANKLES]];
-    case 'squat': return [[G.HEAD,G.SHOULDERS],[G.HIPS,G.KNEES],[G.ANKLES,G.KNEES]];
-    case 'lunge': return [[G.HEAD,G.SHOULDERS],[G.HIPS,G.KNEES],[G.ANKLES,G.KNEES]];
-    case 'situp': return [[G.SHOULDERS],[G.HIPS],[G.KNEES]];
-    case 'jack': return [[G.HEAD,G.SHOULDERS],[G.HIPS],[G.WRISTS],[G.ANKLES]];
-    case 'plank': return [[G.SHOULDERS],[G.HIPS],[G.ANKLES,G.KNEES]];
-  }
-  return [[G.SHOULDERS],[G.HIPS]];
-};
-Engine.prototype.coreOk=function(P,mv){
-  var self=this, sets=this.coreGroups(), score=0;
-  sets.forEach(function(set){ var ok=set.some(function(g){ return self.groupOk(P,g,mv); }); if(ok) score++; });
-  var need=this.key==='jack'?3:(this.key==='situp'?3:2);
-  return {score:score,need:need,ok:score>=need};
-};
-/* TRACKING quality is weighted toward torso joints. Missing one ankle/wrist should barely move the score. */
+Engine.prototype.groupStatus=function(P){ var self=this, mv=Math.min(0.45,this.ex.minVis||0.45);
+  return this.ex.need.map(function(g){ return {label:g.label,ok:P?self.groupOk(P,g,mv):false}; }); };
+/* TRACKING quality 0..1: share of required body parts that are currently trackable. */
 Engine.prototype.trackQuality=function(P){
-  if(!P) return 0; var self=this, mv=Math.min(0.4,this.ex.minVis||0.4), weights={HEAD:.7,SHOULDERS:2,HIPS:2,KNEES:1.35,ELBOWS:1.2,WRISTS:.8,ANKLES:.8};
-  var s=0,w=0; this.ex.need.forEach(function(g){ var ok=self.groupOk(P,g,mv), wt=weights[g.label]||1; w+=wt; if(ok) s+=wt; });
-  return w?s/w:0;
+  if(!P) return 0; var self=this, mv=Math.min(0.45,this.ex.minVis||0.45);
+  return avg(this.ex.need.map(function(g){ return self.groupOk(P,g,mv)?1:0; }));
 };
-/* Framing verdict. Live mode is permissive about temporary landmark loss; setup only asks for practical framing. */
+/* Framing verdict, all relative to the VISIBLE area and body size. Returns {ok,msg,tone,framing}. */
 Engine.prototype.checkFrame=function(P,persons,lock,strict,minV){
-  var self=this, ex=this.ex; minV=Math.min(minV||0.3,ex.minVis||0.3);
+  var ex=this.ex; minV=Math.min(minV||0.45,ex.minVis||0.45);
   if(persons>1) return {ok:false,msg:'MULTIPLE PEOPLE DETECTED',tone:'bad',framing:'multi'};
   if(!P||persons===0) return {ok:false,msg:'SHOW YOUR FULL BODY',tone:'bad',framing:'missing'};
   var info=detectView(P);
-  if(info.view==='unknown'){
+  if(info.view==='unknown'){      // low torso confidence (typical when lying down): use the clearer side instead of blocking
     var sl=P[11].v+P[23].v+P[25].v, sr=P[12].v+P[24].v+P[26].v;
     info={view:'rotated',ratio:0.4,near:sl>=sr?'L':'R',asym:Math.abs(sl-sr)/3,soft:true};
   }
-  if(info.near&&this.nearS&&info.asym<0.16) info.near=this.nearS; else if(info.near) this.nearS=info.near;
+  if(info.near&&this.nearS&&info.asym<0.12) info.near=this.nearS; else if(info.near) this.nearS=info.near;
   this.info=info; this.view=this.vt.update(info,lock);
-
-  var core=this.coreOk(P,minV);
-  if(!core.ok) return {ok:false,msg:'SHOW MORE OF YOUR BODY',tone:'warn',framing:'missing'};
-
-  /* Check the stable core landmarks against the visible crop, not every ankle/wrist on every frame. */
-  var coreIdx=[]; this.coreGroups().forEach(function(set){ set.forEach(function(g){ g.ids.forEach(function(i){ coreIdx.push(i); }); }); });
-  var visibleCore=coreIdx.filter(function(i){ return P[i].v>=minV; });
-  var cut=visibleCore.some(function(i){ return !self.inVis(P[i],0.002); });
-  if(cut) return {ok:false,msg:'MOVE BACK SLIGHTLY',tone:'warn',framing:'back'};
-
+  var self=this, missing=ex.need.filter(function(g){ return !self.groupOk(P,g,minV); });
+  if(missing.length){
+    // is the missing part off the visible area (cut off) or just not being seen?
+    var cut=missing.some(function(g){ return g.ids.every(function(i){ return !self.inVis(P[i]); }); });
+    return cut?{ok:false,msg:'MOVE BACK SLIGHTLY',tone:'warn',framing:'back'}:{ok:false,msg:'SHOW YOUR FULL BODY',tone:'warn',framing:'missing'};
+  }
   if(strict){
     var ids=[]; ex.need.forEach(function(g){ ids=ids.concat(g.ids); });
-    ids=ids.filter(function(i){ return P[i].v>=minV && self.inVis(P[i],0.002); });
-    if(ids.length<5) return {ok:false,msg:'SHOW MORE OF YOUR BODY',tone:'warn',framing:'missing'};
+    ids=ids.filter(function(i){ return P[i].v>=minV; });
     var xs=ids.map(function(i){return P[i].x;}), ys=ids.map(function(i){return P[i].y;}), v=this.vis, vw=v.x1-v.x0, vh=v.y1-v.y0;
     var ex_=(Math.max.apply(null,xs)-Math.min.apply(null,xs))/vw, ey_=(Math.max.apply(null,ys)-Math.min.apply(null,ys))/vh, size=Math.max(ex_,ey_);
     var cx=((Math.max.apply(null,xs)+Math.min.apply(null,xs))/2-v.x0)/vw, cy=((Math.max.apply(null,ys)+Math.min.apply(null,ys))/2-v.y0)/vh;
-    if(size>0.985) return {ok:false,msg:'MOVE BACK SLIGHTLY',tone:'warn',framing:'back'};
-    if(!ex.noCloser&&size<0.2) return {ok:false,msg:'MOVE CLOSER',tone:'warn',framing:'closer'};
-    if(Math.abs(cx-0.5)>0.38||Math.abs(cy-0.5)>0.42) return {ok:false,msg:'CENTER YOURSELF',tone:'warn',framing:'center'};
+    if(size>0.97) return {ok:false,msg:'MOVE BACK SLIGHTLY',tone:'warn',framing:'back'};
+    if(!ex.noCloser&&size<0.3) return {ok:false,msg:'MOVE CLOSER',tone:'warn',framing:'closer'};
+    if(Math.abs(cx-0.5)>0.3||Math.abs(cy-0.5)>0.33) return {ok:false,msg:'CENTER YOURSELF',tone:'warn',framing:'center'};
   }
   return {ok:true,msg:'',tone:'ok',framing:'ok',near:info.near};
 };
@@ -768,13 +734,14 @@ Engine.prototype.ctx=function(P){ return {P:P,view:this.view,near:this.info?this
 Engine.prototype.tiltBad=function(P){
   if(this.ex.kind==='hold'||this.key==='pushup'||this.key==='situp') return false;
   var M=mids(P); if(!M.s||!M.h) return false;
-  return Math.atan2(Math.abs(M.s.x-M.h.x),Math.max(1e-3,M.h.y-M.s.y))*180/Math.PI>34 && this.view==='front';
+  return Math.atan2(Math.abs(M.s.x-M.h.x),Math.max(1e-3,M.h.y-M.s.y))*180/Math.PI>28 && this.view==='front';
 };
 Engine.prototype.calibrate=function(P,persons,t){
   var chk=this.checkFrame(P,persons,false,true), self=this;
   var fail=function(s,framing){
+    // a bad frame only restarts calibration if it lasts; flicker is common in real pose output
     if(self.cal.t0!=null&&s.msg!=='MULTIPLE PEOPLE DETECTED'){ if(self.cal.bad==null) self.cal.bad=t;
-      if(t-self.cal.bad<650) return {ready:false,progress:clamp((t-self.cal.t0)/900,0,0.99),status:self.status,groups:self.groupStatus(P),framing:'ok'}; }
+      if(t-self.cal.bad<450) return {ready:false,progress:clamp((t-self.cal.t0)/1200,0,0.99),status:self.status,groups:self.groupStatus(P),framing:'ok'}; }
     self.cal.t0=null; self.cal.samples=[]; self.cal.bad=null; self.status=s;
     return {ready:false,progress:0,status:s,groups:self.groupStatus(P),framing:framing||'missing'}; };
   if(!chk.ok) return fail({tone:chk.tone,msg:chk.msg},chk.framing);
@@ -784,89 +751,89 @@ Engine.prototype.calibrate=function(P,persons,t){
   this.cal.bad=null;
   if(this.cal.t0==null){ this.cal.t0=t; this.cal.samples=[]; }
   this.cal.samples.push(this.ex.baseOf(P));
-  var prog=clamp((t-this.cal.t0)/900,0,1), g=this.groupStatus(P);
+  var prog=clamp((t-this.cal.t0)/1200,0,1), g=this.groupStatus(P);
   if(prog>=1){
-    var b={}, S=this.cal.samples; Object.keys(S[S.length-1]||{}).forEach(function(k){ var v=S.map(function(s){return s[k];}).filter(function(x){return x!=null;}); if(v.length) b[k]=avg(v); });
-    this.base=b; this.status={tone:'ok',msg:'FULL BODY DETECTED'}; return {ready:true,progress:1,status:this.status,groups:g,framing:'ok'};
+    var b={}, S=this.cal.samples;
+    Object.keys(S[S.length-1]||{}).forEach(function(k){ var v=S.map(function(s){return s[k];}).filter(function(x){return x!=null;}); if(v.length) b[k]=avg(v); });
+    this.base=b; this.status={tone:'ok',msg:'FULL BODY DETECTED'};
+    return {ready:true,progress:1,status:this.status,groups:g,framing:'ok'};
   }
-  this.status={tone:'ok',msg:'FULL BODY DETECTED'}; return {ready:false,progress:prog,status:this.status,groups:g,framing:'ok'};
+  this.status={tone:'ok',msg:'FULL BODY DETECTED'};
+  return {ready:false,progress:prog,status:this.status,groups:g,framing:'ok'};
 };
 Engine.prototype.begin=function(t){ this.reset(); this.tStart=t; this.vt.live=true; this.status={tone:'ok',msg:'GOOD FORM'}; };
 Engine.prototype.setPause=function(reason){
   if(this.paused!==reason){ if(!this.paused) this.pauseCount++; this.paused=reason; this.state='top'; this.p=null; this.lastT=null; this.iss={}; this.issN={}; }
 };
-/* One live frame. Counting is deliberately balanced: movement and tracking decide validity; form issues stay guidance unless movement is clearly insufficient. */
+/* One live frame. Returns {status, event, paused, quality}. */
 Engine.prototype.live=function(P,persons,t){
   var ex=this.ex, m=this.m, self=this;
   if(persons>1){ this.multiN++; this.oneN=0; } else { this.multiN=0; if(persons===1) this.oneN++; }
-  if(this.multiN>=5){ this.setPause('multi'); this.status={tone:'bad',msg:'MULTIPLE PEOPLE DETECTED'}; return {status:this.status,paused:true}; }
-  if(this.paused==='multi'&&this.oneN<5) return {status:this.status,paused:true};
-  var chk=(!P||persons===0)?{ok:false,msg:'SHOW YOUR FULL BODY',tone:'bad'}:this.checkFrame(P,1,this.state!=='top',false,0.25);
+  if(this.multiN>=4){ this.setPause('multi'); this.status={tone:'bad',msg:'MULTIPLE PEOPLE DETECTED'}; return {status:this.status,paused:true}; }
+  if(this.paused==='multi'&&this.oneN<4) return {status:this.status,paused:true};
+  var chk=(!P||persons===0)?{ok:false,msg:'SHOW YOUR FULL BODY',tone:'bad'}:this.checkFrame(P,1,this.state!=='top',false,0.3);
   if(!chk.ok){
-    /* Pose output can flicker for >1 second. Hold the exercise state through the dropout. */
+    // A dropped body part must not erase the rep in progress: hold state for 0.7 s before pausing.
     if(this.badSince==null) this.badSince=t;
-    if(t-this.badSince<1200&&!this.paused) return {status:this.status,paused:false,state:this.state};
+    if(t-this.badSince<700&&!this.paused) return {status:this.status,paused:false,state:this.state};
     this.setPause('body'); this.status={tone:chk.tone,msg:chk.msg}; return {status:this.status,paused:true};
   }
   this.badSince=null;
-  if(this.paused){ this.paused=null; /* do not throw away a usable partial state immediately */ }
+  if(this.paused){ this.paused=null; this.state='top'; this.p=null; this.lastT=null; }
   this.viewFrames[this.view]++;
   var q=this.trackQuality(P), c=this.ctx(P), r=ex.measure(c), ev=null;
-  if(r.p==null&&ex.kind!=='hold') return {status:this.status,paused:false,state:this.state,quality:q};
+  if(r.p==null&&ex.kind!=='hold') return {status:this.status,paused:false,state:this.state,quality:q};   // signal dropped for a moment: keep state
   var cv=0; ex.need.forEach(function(g){ cv+=Math.max.apply(null,g.ids.map(function(i){return P[i].v;})); });
   this.diag={view:this.view,ratio:this.info.ratio,state:this.state,p:r.p,dbg:r.dbg,conf:cv/ex.need.length,quality:q};
-
+  // FORM: an issue only counts if it persists a few frames AND tracking is good while it is seen
   var cur={}; r.issues.forEach(function(i){ self.issN[i]=(self.issN[i]||0)+1; cur[i]=1; });
-  Object.keys(self.issN).forEach(function(k){ if(!cur[k]) self.issN[k]=0; });
-  var persist=q>=0.55?r.issues.filter(function(i){ return self.issN[i]>=7; }):[];
+  Object.keys(this.issN).forEach(function(k){ if(!cur[k]) self.issN[k]=0; });
+  var persist=q>=0.7?r.issues.filter(function(i){ return self.issN[i]>=4; }):[];
   if(ex.kind==='hold') return this.holdStep(c,r,persist,t);
-
-  this.p=this.p==null?r.p:this.p*0.3+r.p*0.7; var p=this.p, locked=t<this.lockUntil;
+  this.p=this.p==null?r.p:this.p*0.4+r.p*0.6; var p=this.p, locked=t<this.lockUntil;
   if(this.state==='top'){
     var pos=ex.gross?ex.gross(c):ex.position(c);
     if(pos){ this.status={tone:'warn',msg:pos}; return {status:this.status,paused:false,quality:q}; }
     ex.adapt(c,r,this);
-    if(!locked) this.status=persist.length?{tone:'warn',msg:persist[0].toUpperCase()}:{tone:'ok',msg:'GOOD FORM'};
-    if(p<0.22) this.armed=true;
-    if(p>=0.27&&this.armed&&t-this.lastEnd>=180){ this.state='descending'; this.armed=false; this.peak=p; this.t0=t; this.iss={}; this.ascMin=1; this.qN=0; this.qGood=0; }
+    if(!locked) this.status={tone:'ok',msg:'GOOD FORM'};
+    if(p<0.24) this.armed=true;
+    // hysteresis: a rep starts at 0.30 only after the signal has re-armed below 0.24, and never within 250 ms of the last one
+    if(p>=0.3&&this.armed&&t-this.lastEnd>=250){ this.state='descending'; this.armed=false; this.peak=p; this.t0=t; this.iss={}; this.ascMin=1; this.qN=0; this.qGood=0; }
     return {status:this.status,paused:false,state:this.state,quality:q};
   }
-
-  this.qN++; if(q>=0.55) this.qGood++;
+  this.qN++; if(q>=0.7) this.qGood++;
   this.peak=Math.max(this.peak,p);
   persist.forEach(function(i){ self.iss[i]=1; });
   if(persist.length&&!locked) this.status={tone:'warn',msg:persist[0].toUpperCase()};
-
-  var target=m.peak, accept=target*0.86;
-  if(this.state==='descending'){
-    if(p>=target) this.state='bottom';
-    else if(p<this.peak-0.08&&this.peak>=accept){ this.state='ascending'; this.ascMin=p; }
-  }else if(this.state==='bottom'){
-    if(p<this.peak-0.08){ this.state='ascending'; this.ascMin=p; }
-  }else if(this.state==='ascending'){
+  if(this.state==='descending'){ if(p>=m.peak) this.state='bottom'; else if(p<this.peak-0.1&&this.peak>=0.3){ this.state='ascending'; this.ascMin=p; } }
+  else if(this.state==='bottom'){ if(p<this.peak-0.1){ this.state='ascending'; this.ascMin=p; } }
+  else if(this.state==='ascending'){
     this.ascMin=Math.min(this.ascMin,p);
+    if(p>this.ascMin+0.12) this.state=(this.peak>=m.peak&&p>=m.peak)?'bottom':'descending';
   }
-
-  var endT=Math.max(m.end,Math.min(0.34,this.peak*0.34));
+  var endT=Math.max(m.end,Math.min(0.3,this.peak*0.3));
   if(p<=endT){
     this.state='top'; this.lastEnd=t;
-    if(this.peak>=accept&&(t-this.t0)>=320){
+    if(this.peak>=0.45&&(t-this.t0)>=200){
       var dur=t-this.t0, reasons=[], trackedFrac=this.qN?this.qGood/this.qN:1;
-      if(this.peak<accept) reasons.push(ex.shallow);
-      /* Persistent form messages are feedback, not automatic rejection. Only insufficient movement or tracking can fail a rep. */
-      var ok=(this.peak>=accept && trackedFrac>=0.35);
-      this.detected++; if(ok) this.valid++; else this.invalid.push(ex.shallow);
-      this.log.push({ms:Math.round(t-this.tStart),ok:ok,peak:+this.peak.toFixed(2),view:this.view,q:+trackedFrac.toFixed(2),why:ok?(persist.join('; ')||''):ex.shallow});
-      this.status=ok?{tone:'ok',msg:'GOOD REP'}:{tone:'warn',msg:ex.shallow.toUpperCase()}; this.lockUntil=t+420;
-      ev={ok:ok,reasons:ok?persist:reasons};
+      // COUNTING: depth is judged on the peak actually measured. If tracking was poor for much of the rep, a peak that is
+      // close to the target gets the benefit of the doubt: a tracking problem must not make a correct rep invalid.
+      var depthOk=this.peak>=m.peak||(trackedFrac<0.6&&this.peak>=m.peak-0.15);
+      if(!depthOk) reasons.push(ex.shallow);
+      Object.keys(this.iss).forEach(function(k){ reasons.push(k); });
+      if(dur<250) reasons.push('Too fast');
+      var ok=reasons.length===0; this.detected++; if(ok) this.valid++; else this.invalid.push(reasons[0]);
+      this.log.push({ms:Math.round(t-this.tStart),ok:ok,peak:+this.peak.toFixed(2),view:this.view,q:+trackedFrac.toFixed(2),why:reasons.join('; ')});
+      this.status=ok?{tone:'ok',msg:'GOOD REP'}:{tone:'warn',msg:reasons[0].toUpperCase()}; this.lockUntil=t+1600;
+      ev={ok:ok,reasons:reasons};
     }
-  } else if(t-this.t0>12000){ this.state='top'; this.lastEnd=t; }
+  } else if(t-this.t0>15000){ this.state='top'; this.lastEnd=t; }
   return {status:this.status,paused:false,event:ev,state:this.state,quality:q};
 };
 Engine.prototype.holdStep=function(c,r,persist,t){
   var pos=this.ex.position(c), good=!pos&&persist.length===0;
   if(this.lastT==null) this.lastT=t;
-  var dt=Math.min(250,t-this.lastT)/1000; this.lastT=t;
+  var dt=Math.min(200,t-this.lastT)/1000; this.lastT=t;
   if(good){ this.holdSec+=dt; this.status={tone:'ok',msg:'GOOD FORM'}; }
   else this.status={tone:'warn',msg:(pos||persist[0]).toUpperCase()+(pos?'':'. TIMER PAUSED')};
   return {status:this.status,paused:false,state:'hold'};
@@ -879,34 +846,12 @@ function getExerciseState(e){
 }
 
 
-
 var DAY=27, DAYS=84, WEEK=4;
 var MULT={3:1,2:1,1:0.75,0:0.25};
 var KEY='winterarc.v3';
 var WORDS=['ember','fjord','cedar','harbor','quartz','lantern','birch','tundra','summit','aurora'];
 /* Diagnostics are for development only: localhost, ?dev=1, or localStorage 'wa.dev'='1'. No UI toggle in production. */
 var DEV=(function(){ try{ return /[?&]dev=1/.test(location.search)||location.hostname==='localhost'||location.hostname==='127.0.0.1'||localStorage.getItem('wa.dev')==='1'; }catch(e){ return false; } })();
-
-/* ===== DEV STRESS TESTS =====
-   Run with ?dev=1&stress=1. These synthetic tests exercise scale changes, missing distal landmarks,
-   jitter, mirrored/front/side framing, and multiple-person gating without touching real camera state. */
-function runPoseStressTests(){
-  function blank(){ var p=new Array(33); for(var i=0;i<33;i++) p[i]={x:0.5,y:0.5,v:0}; return p; }
-  function set(p,i,x,y,v){ p[i]={x:x,y:y,v:v==null?1:v}; }
-  function squat(scale,missing){ var p=blank(), cx=.5, top=.18, hip=.53, knee=.72, ank=.9, s=.18*scale;
-    set(p,0,cx,top); set(p,11,cx-s,top+.12); set(p,12,cx+s,top+.12); set(p,23,cx-s*.7,hip); set(p,24,cx+s*.7,hip);
-    set(p,25,cx-s*.8,knee); set(p,26,cx+s*.8,knee); set(p,27,cx-s,ank); set(p,28,cx+s,ank);
-    set(p,13,cx-s*1.1,top+.25); set(p,14,cx+s*1.1,top+.25); set(p,15,cx-s*1.25,top+.35); set(p,16,cx+s*1.25,top+.35);
-    if(missing==='ankleL') p[27].v=.05; if(missing==='ankleR') p[28].v=.05; if(missing==='wristL') p[15].v=.05; if(missing==='wristR') p[16].v=.05; return p; }
-  function mutate(p,dx,dy){ return p.map(function(q){ return {x:clamp(q.x+dx*(0.5-Math.random()),0,1),y:clamp(q.y+dy*(0.5-Math.random()),0,1),v:q.v}; }); }
-  var tests=[];
-  function check(name,fn){ try{ var v=fn(); tests.push({test:name,pass:!!v}); }catch(e){ tests.push({test:name,pass:false,error:String(e)}); } }
-  [0.55,1,1.6].forEach(function(sc){ check('scale '+sc,function(){ var p=squat(sc); var e=new Engine('squat','flexible',{w:1000,h:1000}); e.setVisible({x0:0,y0:0,x1:1,y1:1}); var q=e.trackQuality(p), c=e.ctx(p), r=mSquat(c); return q>.55&&r.p!=null; }); });
-  ['ankleL','ankleR','wristL','wristR'].forEach(function(kind){ check('missing '+kind,function(){ var p=squat(1,kind), e=new Engine('squat','flexible',{w:1000,h:1000}); e.setVisible({x0:0,y0:0,x1:1,y1:1}); return e.checkFrame(p,1,false,false,.2).ok; }); });
-  check('jitter tolerance',function(){ var p=squat(1), e=new Engine('squat','flexible',{w:1000,h:1000}); e.setVisible({x0:0,y0:0,x1:1,y1:1}); for(var i=0;i<12;i++){ p=mutate(p,.01,.01); var c=e.ctx(p); if(mSquat(c).p==null) return false; } return true; });
-  check('multiple people gate',function(){ var e=new Engine('squat','flexible',{w:1000,h:1000}); e.setVisible({x0:0,y0:0,x1:1,y1:1}); return !e.checkFrame(squat(1),2,false,false,.2).ok; });
-  console.table(tests); var bad=tests.filter(function(x){return !x.pass;}); console.info('[Winter Arc stress]',tests.length-bad.length+'/'+tests.length,'passed'); return tests;
-}
 
 var CATS=[
   {id:'workout',name:'Workout',weight:25,level:3,how:'Camera pose check, live'},
@@ -1271,8 +1216,8 @@ function viewHome(){
   var ord=['1st','2nd','3rd','4th'][pos-1];
   var lg=(S.workout.log||[]).slice(-1)[0];
   var d6=''; for(var q=0;q<6;q++) d6+='<i class="'+(q<done?'on':'')+'"></i>';
-  return '<header class="topline"><span class="mast"><span class="kick">Winter Arc</span></span><span class="wk">Week '+WEEK+' of 12</span></header>'+
-    '<section class="home-intro"><div><p class="eyebrow">84 days of deliberate work</p><div class="home-day"><span class="label">Day</span><span class="n dots">'+DAY+'</span><span class="of">/ '+DAYS+'</span></div></div><p class="home-note">Build the day you want to remember.<small>Today is one mark in a larger arc.</small></p></section>'+
+  return '<header class="topline"><span class="mast"><canvas class="mk" data-mark width="30" height="24"></canvas><span class="kick">Winter Arc</span></span><span class="wk">Week '+WEEK+' of 12</span></header>'+
+    '<section class="hero-art"><canvas data-hero aria-hidden="true"></canvas><div class="dayrow"><span class="lbl">Day</span><span class="num dots">'+DAY+'</span><span class="of">/ '+DAYS+'</span></div></section>'+
     '<div class="duo" style="grid-template-columns:1fr;margin:14px 0 18px"><div><p class="kick">Today</p><div class="prog" style="margin-top:6px"><span class="n dots" style="font-size:52px">'+done+'</span><span class="s" style="font-size:22px">/ 6</span><span class="c">complete</span></div><div class="prog6" role="img" aria-label="'+done+' of 6 complete">'+d6+'</div></div></div>'+
     (nx?'<button class="cta" data-open="'+nx.id+'"><span>'+nx.cta+'</span>'+ARROW+'</button>':'<p class="allset">Everything is done for today.</p>')+
     '<ul class="tasks">'+tasks+'</ul>'+
@@ -1425,7 +1370,7 @@ var SVG_FLIP='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 
 function openWorkout(el){
   woOpener=el||null;
-  WO={key:EXS[S.last]?S.last:'pushup',mode:'flexible',facing:'user',phase:'prep',stream:null,eng:null,sm:new Smoother(),raf:0,lastVT:-1,lastPoses:null,
+  WO={key:EXS[S.last]?S.last:'pushup',mode:'precision',facing:'user',phase:'prep',stream:null,eng:null,sm:new Smoother(),raf:0,lastVT:-1,lastPoses:null,
       persons:0,fps:0,frames:0,fpsT:0,cdT:0,sumDone:false,diagT:0,startedAt:0,deviceId:null,zoom:null,hideT:0};
   $('#wo').hidden=false; document.body.style.overflow='hidden';
   setHUD(false); screenPrep();
@@ -1471,7 +1416,8 @@ function closeModel(){ try{ if(LMKR&&LMKR.close&&!window.__waModel) LMKR.close()
 /* Ask for a screen-shaped high-resolution frame, then zoom out to the widest the camera allows. */
 function camConstraints(){
   var portrait=window.innerHeight>=window.innerWidth;
-  var v={width:{ideal:portrait?1080:1920},height:{ideal:portrait?1920:1080},frameRate:{ideal:30,max:60}};
+  // ask for the screen's own orientation at high resolution (16:9 class) so object-fit:cover trims very little
+  var v={width:{ideal:portrait?1080:1920},height:{ideal:portrait?1920:1080}};
   if(WO.deviceId) v.deviceId={exact:WO.deviceId}; else v.facingMode=WO.facing;
   return {video:v,audio:false};
 }
@@ -1511,12 +1457,6 @@ async function startCamera(){
     WO.stream=await getStream();
     if(!WO||WO.phase!=='loading'){ if(WO&&WO.stream) stopStream(); return; }
     await preferUltraWide(); await widenCamera();
-    try{ var tr0=WO.stream.getVideoTracks()[0], cap0=tr0&&tr0.getCapabilities?tr0.getCapabilities():null, adv={};
-      if(cap0&&cap0.focusMode&&cap0.focusMode.indexOf('continuous')>=0) adv.focusMode='continuous';
-      if(cap0&&cap0.exposureMode&&cap0.exposureMode.indexOf('continuous')>=0) adv.exposureMode='continuous';
-      if(cap0&&cap0.whiteBalanceMode&&cap0.whiteBalanceMode.indexOf('continuous')>=0) adv.whiteBalanceMode='continuous';
-      if(Object.keys(adv).length) await tr0.applyConstraints({advanced:[adv]});
-    }catch(e){}
     v.srcObject=WO.stream; await v.play();
   }catch(e){ if(WO){ stopStream(); WO.phase='prep'; showScreen('<p class="kick">Winter Arc</p><h2>Camera access required</h2><p>Allow camera access in your browser so we can verify your workout.</p><button class="btn" data-wo="enable">Try again</button><button class="btn ghost" data-wo="back">Not now</button>'); } return; }
   try{ await withTimeout(loadModel(),40000); }
@@ -1539,6 +1479,7 @@ function stopLoop(){
 function closeWorkout(){
   if(WO){ stopLoop(); stopStream(); if(WO.eng&&WO.eng.dispose) WO.eng.dispose(); if(WO.sm) WO.sm.reset(); WO.eng=null; WO.P=null; WO.rec=null; }
   var cv=$('#woCanvas'); if(cv){ var c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height); cv.width=cv.height=0; }
+  closeModel();
   WO=null; $('#wo').hidden=true; document.body.style.overflow=''; $('#woDiag').hidden=true; render();
   if(woOpener&&document.body.contains(woOpener)) woOpener.focus();
 }
@@ -1546,7 +1487,7 @@ window.addEventListener('pagehide',function(){ if(WO){ stopLoop(); stopStream();
 /* People = poses whose torso is actually visible (filters ghost detections). Largest one is the athlete. */
 function pickPerson(result,vw,vh){
   var all=(result&&result.landmarks)||[], ok=[];
-  all.forEach(function(L){ var tv=((L[11].visibility||0)+(L[12].visibility||0)+(L[23].visibility||0)+(L[24].visibility||0))/4; if(tv>=0.38) ok.push(L); });
+  all.forEach(function(L){ var tv=(L[11].visibility+L[12].visibility+L[23].visibility+L[24].visibility)/4; if(tv>=0.5) ok.push(L); });
   var best=null,ba=-1; ok.forEach(function(L){ var xs=L.map(function(p){return p.x;}),ys=L.map(function(p){return p.y;}); var a=(Math.max.apply(null,xs)-Math.min.apply(null,xs))*(Math.max.apply(null,ys)-Math.min.apply(null,ys)); if(a>ba){ ba=a; best=L; } });
   return {count:ok.length,best:best};
 }
@@ -1654,7 +1595,7 @@ function finishWorkout(){
   var vf=eng.viewFrames, tot=vf.front+vf.side+vf.rotated||1;
   var viewTxt=['front','side','rotated'].filter(function(k){return vf[k]/tot>=0.15;}).map(function(k){return k[0].toUpperCase()+k.slice(1);}).join(' + ')||'Front';
   var rec={id:'s_'+Date.now(),v:3,exercise:WO.key,mode:WO.mode,startedAt:WO.startedAt||Date.now(),durationMs:Math.round(performance.now()-(eng.tStart||0)),
-    validReps:eng.valid,detectedReps:eng.detected,holdSeconds:sec,notCounted:groups,reps:eng.log,viewFrames:vf,pauses:eng.pauseCount,source:'camera',model:(MODEL_NAME||'pose_landmarker_full')};
+    validReps:eng.valid,detectedReps:eng.detected,holdSeconds:sec,notCounted:groups,reps:eng.log,viewFrames:vf,pauses:eng.pauseCount,source:'camera',model:'pose_landmarker_lite'};
   WO.rec=rec; WO.qualifies=qualifies;
   var main=hold?sec+'<span style="font-size:36px"> s</span>':String(eng.valid);
   showScreen('<p class="kick">Summary</p><h2>'+ex.name+'</h2><div class="sum-n">'+main+'</div>'+
@@ -1721,7 +1662,6 @@ setInterval(function(){ if(!document.hidden&&!WO) extRefresh(); },60000);
 render();
 extRefresh();
 setTimeout(buildGhost,30);
-if(DEV&&/[?&]stress=1/.test(location.search)) setTimeout(runPoseStressTests,250);
 })();
 </script>
 </body>
