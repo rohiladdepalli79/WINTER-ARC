@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Winter Arc</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#C94F38">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Winter Arc">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
@@ -317,6 +323,12 @@ body{background:var(--paper)}
 #wo .wo-screen .prep .cta2{background:linear-gradient(rgba(245,240,231,0),#F5F0E7 28%)}
 #wo .wo-screen .wo-load i{background:var(--accent)}
 @media (prefers-reduced-motion: reduce){ .arc.anim i{animation:none} }
+.fld{display:block;margin:12px 0}
+.fld span{display:block;font-family:var(--px);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.fld input,.fld select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--rule);background:var(--surface);font:inherit;color:var(--ink);border-radius:0;-webkit-appearance:none;appearance:none}
+.fld select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+.setrow2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.setrow2>span{font-family:var(--px);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -869,7 +881,7 @@ function getExerciseState(e){
 }
 
 
-var DAY=27, DAYS=84, WEEK=4;
+var DAY=1, DAYS=84, WEEK=1;
 var MULT={3:1,2:1,1:0.75,0:0.25};
 var KEY='winterarc.v3';
 var WORDS=['ember','fjord','cedar','harbor','quartz','lantern','birch','tundra','summit','aurora'];
@@ -887,13 +899,21 @@ var CATS=[
   {id:'clean',name:'Porn-free',weight:5,level:2,how:'Browser extension'}
 ];
 var DAILY=[['workout','Workout','Complete workout'],['focus','Deep work','Start deep work'],['sleep','Sleep','Log sleep'],['water','Water','Log water'],['diet','Diet','Log meal'],['screen','Screen time','Add screen time']];
-var SEED={
-  workout:{done:3,today:false,log:[]}, focus:{done:6.5,sec:0,running:false,paused:false},
-  sleep:{done:4,today:false}, screen:{done:4,today:false}, diet:{done:4,today:false}, water:{done:4,litres:0},
-  personal:{votes:2,goal:'Finish two course chapters and write notes'}, clean:{done:5,compromised:false,events:[]}, last:'pushup'
-};
-var S=JSON.parse(JSON.stringify(SEED));
-try{ var j=JSON.parse(localStorage.getItem(KEY)); if(j){ for(var k in SEED){ if(j[k]!==undefined) S[k]=(typeof SEED[k]==='object')?Object.assign(S[k],j[k]):j[k]; } } }catch(e){}
+function blankState(){ var g={workout:4,focus:10,sleep:6,screen:7,diet:7,water:7,personal:''}; return {
+  meta:{name:'',start:'',onboarded:false,demo:false,lastDay:0,cumulative:0,weeks:[],streak:0,bestStreak:0},
+  goals:JSON.parse(JSON.stringify(g)), goalsNext:JSON.parse(JSON.stringify(g)),
+  workout:{done:0,today:false,log:[]}, focus:{done:0,sec:0,running:false,paused:false},
+  sleep:{done:0,today:false}, screen:{done:0,today:false}, diet:{done:0,today:false}, water:{done:0,litres:0},
+  personal:{votes:0,goal:''}, clean:{done:0,compromised:false,events:[],todayOk:false}, last:'pushup'
+}; }
+function demoState(){ var d=blankState(); d.meta.onboarded=true; d.meta.demo=true; d.meta.name='Demo'; d.meta.streak=11; d.meta.bestStreak=11; d.meta.cumulative=763;
+  d.workout.done=3; d.focus.done=6.5; d.sleep.done=4; d.screen.done=4; d.diet.done=4; d.water.done=4; d.clean.done=5;
+  d.personal={votes:2,goal:'Finish two course chapters and write notes'}; d.goals.personal=d.goalsNext.personal=d.personal.goal; return d; }
+function mergeState(base,j){ for(var k in base){ if(j[k]===undefined) continue; base[k]=(base[k]&&typeof base[k]==='object'&&!Array.isArray(base[k]))?Object.assign(base[k],j[k]):j[k]; } return base; }
+var S=blankState();
+try{ var j=JSON.parse(localStorage.getItem(KEY));
+  if(j){ if(j.meta) S=mergeState(blankState(),j); else S=mergeState(demoState(),j); }   // saves from older builds had no meta: keep them as a demo
+}catch(e){}
 S.focus.running=false;
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 
@@ -901,6 +921,42 @@ function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 function idbOpen(){ return new Promise(function(res,rej){ try{ var q=indexedDB.open('winterarc',1); q.onupgradeneeded=function(){ q.result.createObjectStore('sessions',{keyPath:'id'}); }; q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }catch(e){ rej(e); } }); }
 function idbPut(rec){ return idbOpen().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('sessions','readwrite'); tx.objectStore('sessions').put(rec); tx.oncomplete=function(){ res(true); }; tx.onerror=function(){ rej(tx.error); }; }); }).catch(function(){ return false; }); }
 function idbAll(){ return idbOpen().then(function(db){ return new Promise(function(res,rej){ var r=db.transaction('sessions').objectStore('sessions').getAll(); r.onsuccess=function(){ res(r.result||[]); }; r.onerror=function(){ rej(r.error); }; }); }).catch(function(){ return []; }); }
+
+function saveSetup(){
+  var name=($('#f-name').value||'').trim().slice(0,24), start=$('#f-start').value||ymd(new Date());
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)) start=ymd(new Date());
+  var off=daysBetween(ymd(new Date()),start); if(off<-30||off>7){ toast('Pick a start date within a month back or a week ahead'); return; }
+  var g=blankState().goals; g.workout=+$('#f-workout').value; g.focus=+$('#f-focus').value; g.personal=($('#f-personal').value||'').trim().slice(0,80)||'Set a personal goal';
+  S=blankState(); S.meta.name=name; S.meta.start=start; S.meta.onboarded=true; S.goals=JSON.parse(JSON.stringify(g)); S.goalsNext=JSON.parse(JSON.stringify(g)); S.personal.goal=g.personal;
+  syncClock(); save(); SHEET=null; renderSheet(); HOME_ANIM=true; render(); toast('Day '+DAY+' begins');
+}
+function saveGoals(){
+  var g=S.goalsNext; ['workout','focus','sleep','screen','diet','water'].forEach(function(k){ var el=$('#g-'+k); if(el) g[k]=+el.value; }); g.personal=($('#g-personal').value||'').trim().slice(0,80);
+  save(); toast('Week '+Math.min(12,WEEK+1)+' goals locked in'); closeSheet();
+}
+function shareWeek(){
+  var txt=shareText();
+  try{ if(navigator.share){ navigator.share({title:'Winter Arc',text:txt}).catch(function(){}); return; } }catch(e){}
+  try{ navigator.clipboard.writeText(txt).then(function(){ toast('Copied. Paste it in your group chat'); },function(){ toast(txt); }); }catch(e){ toast(txt); }
+}
+function exportBackup(){
+  idbAll().then(function(sessions){
+    var blob=new Blob([JSON.stringify({app:'winter-arc',version:4,exportedAt:Date.now(),state:S,sessions:sessions})],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='winter-arc-backup-'+ymd(new Date())+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000); toast('Backup saved');
+  });
+}
+function importBackup(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var o=JSON.parse(fr.result); if(!o||o.app!=='winter-arc'||!o.state||!o.state.meta||!o.state.goals) throw new Error('shape');
+      S=mergeState(blankState(),o.state); S.focus.running=false; (o.sessions||[]).forEach(function(r){ if(r&&r.id) idbPut(r); });
+      syncClock(); save(); render(); toast('Backup restored');
+    }catch(e){ toast('That file isn\u2019t a Winter Arc backup'); }
+  };
+  fr.readAsText(file);
+}
 function shaText(str){
   try{ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(function(d){ return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').slice(0,12); }).catch(function(){ return 'unavailable'; }); }
   catch(e){ return Promise.resolve('unavailable'); }
@@ -933,10 +989,12 @@ function setText(el,v){ if(el&&el.textContent!==String(v)) el.textContent=v; }
 /* ================= scoring ================= */
 function frac(id){ var s=S[id];
   switch(id){
-    case 'workout': return Math.min(1,s.done/4);
-    case 'focus': return Math.min(1,(s.done+s.sec/3600)/10);
-    case 'sleep': return Math.min(1,s.done/6);
-    case 'screen': case 'diet': case 'water': return Math.min(1,s.done/7);
+    case 'workout': return Math.min(1,s.done/S.goals.workout);
+    case 'focus': return Math.min(1,(s.done+s.sec/3600)/S.goals.focus);
+    case 'sleep': return Math.min(1,s.done/S.goals.sleep);
+    case 'screen': return Math.min(1,s.done/S.goals.screen);
+    case 'diet': return Math.min(1,s.done/S.goals.diet);
+    case 'water': return Math.min(1,s.done/S.goals.water);
     case 'clean': return s.compromised?0:Math.min(1,s.done/7);
   } return 0; }
 function todayDone(id){ var s=S[id];
@@ -951,6 +1009,37 @@ function calcAll(){
   CATS.forEach(function(c){ var f=frac(c.id),a=c.weight*f,p=a*MULT[c.level]; rows[c.id]={ach:a,pts:p}; total+=p; ach+=a; });
   return {rows:rows,total:total,ach:ach,ver:ach>0?total/ach*100:0};
 }
+
+/* ================= the challenge clock =================
+   Day number comes from the start date. When days pass (even while the app was closed) each finished day is rolled over:
+   daily checks reset, the streak updates, and at the end of every 7th day the week is archived into cumulative points,
+   weekly counters reset and next week's locked targets take effect. */
+function pad2(n){ return (n<10?'0':'')+n; }
+function ymd(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000); }
+function syncClock(){
+  var m=S.meta;
+  if(m.demo){ DAY=27; WEEK=4; return false; }
+  if(!m.onboarded||!m.start){ DAY=1; WEEK=1; return false; }
+  var day=Math.max(1,Math.min(DAYS,daysBetween(m.start,ymd(new Date()))+1)), changed=false;
+  if(!m.lastDay) m.lastDay=day;
+  while(m.lastDay<day){ rollDay(m.lastDay); m.lastDay++; changed=true; }
+  DAY=day; WEEK=Math.floor((day-1)/7)+1; if(changed) save(); return changed;
+}
+function rollDay(ended){
+  var n=DAILY.filter(function(d){ return todayDone(d[0]); }).length;
+  if(S.clean.todayOk&&!S.clean.compromised) S.clean.done++;
+  S.meta.streak=n>=4?S.meta.streak+1:0; S.meta.bestStreak=Math.max(S.meta.bestStreak||0,S.meta.streak);     // an active day = 4 of 6 daily checks
+  S.focus.done+=S.focus.sec/3600; S.focus.sec=0; S.focus.running=false; S.focus.paused=false;
+  S.workout.today=S.sleep.today=S.screen.today=S.diet.today=false; S.water.litres=0; S.clean.todayOk=false;
+  if(ended%7===0){
+    var c=calcAll(); S.meta.weeks.push({week:ended/7,score:+c.total.toFixed(1),ach:Math.round(c.ach),ver:Math.round(c.ver)});
+    S.meta.cumulative=+(S.meta.cumulative+c.total).toFixed(1);
+    S.workout.done=S.focus.done=S.sleep.done=S.screen.done=S.diet.done=S.water.done=S.clean.done=0; S.clean.compromised=false; S.clean.events=[];
+    S.goals=JSON.parse(JSON.stringify(S.goalsNext)); S.personal={votes:0,goal:S.goals.personal||''};
+  }
+}
+function total(){ return Math.round(S.meta.cumulative+calcAll().total); }
 function detail(id){
   var s=S[id];
   switch(id){
@@ -994,6 +1083,7 @@ function extRefresh(){
   return extPing().then(function(st){
     var before=EXT.state+'|'+(st?st.incognitoAttemptsToday+','+st.blockedToday:'');
     EXT.status=st; EXT.state=extDerive(st); EXT.checkedAt=Date.now();
+    if(EXT.state==='active'&&!S.clean.compromised) S.clean.todayOk=true;
     if(EXT.state==='compromised'&&!S.clean.compromised){
       S.clean.compromised=true;   // one hard event fails the category for the week
       S.clean.events=(S.clean.events||[]).concat([{t:Date.now(),why:st.incognitoAttemptsToday>0?'Private window opened':'Adult-site blocking turned off'}]).slice(-20);
@@ -1013,10 +1103,12 @@ var ARROW='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="c
 var XI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function rankInfo(){
-  var c=calcAll(), P=[{n:'A',pts:842,ver:96,st:14},{n:'You',pts:Math.round(763+c.total),ver:Math.round(c.ver),st:11,me:true},{n:'C',pts:799,ver:91,st:6},{n:'D',pts:763,ver:88,st:3}];
+  var c=calcAll(), P=[{n:'A',pts:842,ver:96,st:14},{n:'You',pts:Math.round(S.meta.cumulative+c.total),ver:Math.round(c.ver),st:S.meta.streak,me:true},{n:'C',pts:799,ver:91,st:6},{n:'D',pts:763,ver:88,st:3}];
   return P;
 }
+function shareText(){ var c=calcAll(); return 'Winter Arc, day '+DAY+' of '+DAYS+'. Week '+WEEK+': '+Math.round(c.total)+'/100 points, '+Math.round(c.ver)+'% verified. '+total()+' points overall, streak '+S.meta.streak+' day'+(S.meta.streak===1?'':'s')+'.'; }
 function viewHome(){
+  if(!S.meta.onboarded) return viewWelcome();
   var c=calcAll(), done=DAILY.filter(function(d){return todayDone(d[0]);}).length, nx=nextItem(), anim=HOME_ANIM&&!REDUCE_MOTION; HOME_ANIM=false;
   var tasks=DAILY.map(function(d){
     var id=d[0], dn=todayDone(id), isNext=nx&&nx.id===id;
@@ -1039,10 +1131,10 @@ function viewHome(){
     '<hr class="rule"><p class="kick">84 days</p><div class="arc'+(anim?' anim':'')+'" role="img" aria-label="Day '+DAY+' of '+DAYS+'">'+arc+'</div>'+
     '<div class="rowline"><span>Day '+DAY+'</span><b>'+(DAYS-DAY)+' to go</b></div>'+
     '<hr class="rule"><ul class="facts">'+
-    '<li><button class="fact" data-tab="profile"><span class="k">Streak</span><span class="v">11 days</span></button></li>'+
+    '<li><button class="fact" data-tab="profile"><span class="k">Streak</span><span class="v">'+S.meta.streak+' day'+(S.meta.streak===1?'':'s')+'</span></button></li>'+
     '<li><button class="fact" data-tab="profile"><span class="k">Verification</span><span class="v">'+Math.round(c.ver)+'%</span></button></li>'+
     '<li><button class="fact" data-open="clean"><span class="k">Protection</span><span class="v'+(extBad()?' alert':'')+'">'+extLine()+'</span></button></li>'+
-    '<li><button class="fact" data-tab="rank"><span class="k">Friends</span><span class="v">'+ord+' of 4, '+me.pts+' pts</span></button></li>'+
+    '<li><button class="fact" data-tab="rank"><span class="k">'+(S.meta.demo?'Friends':'Overall')+'</span><span class="v">'+(S.meta.demo?ord+' of 4, '+me.pts+' pts':total()+' points')+'</span></button></li>'+
     '<li><button class="fact" data-tab="profile"><span class="k">History</span><span class="v">'+(lg&&EXS[lg.ex]?EXS[lg.ex].name+', '+(EXS[lg.ex].kind==='hold'?lg.sec+' s':lg.valid+' valid'):'No sessions yet')+'</span></button></li></ul>';
 }
 function viewToday(){
@@ -1061,6 +1153,7 @@ function viewToday(){
     '<p class="note">Points add up to 100 a week. Evidence you photograph counts for less than live or device-verified checks.</p>';
 }
 function viewRank(){
+  if(S.meta.demo){
   var P=rankInfo(); P.sort(function(a,b){return b[BT]-a[BT];});
   var rows=P.map(function(p,i){ var v=BT==='pts'?p.pts:BT==='ver'?p.ver+'%':p.st+' d';
     return '<div class="rank'+(p.me?' me':'')+'"><span class="n">'+(i+1)+'</span><span class="who">'+p.n+'</span><span class="v">'+v+'</span></div>'; }).join('');
@@ -1068,16 +1161,36 @@ function viewRank(){
   return '<p class="kick">Winter Arc</p><h1 class="page">Rank</h1><div class="seg" role="group" aria-label="Ranking">'+b('pts','Points')+b('ver','Verified')+b('st','Streak')+'</div>'+rows+
     '<p class="note">'+(BT==='pts'?'Cumulative points through day '+DAY+'. Only points decide the winner.':'For bragging rights. Only points decide the winner.')+'</p>';
 }
+  var c=calcAll(), weeks=(S.meta.weeks||[]).slice().reverse();
+  var rows=weeks.map(function(w){ return '<div class="rank"><span class="n">'+w.week+'</span><span class="who">Week '+w.week+'</span><span class="v">'+w.score+'</span></div>'; }).join('');
+  return '<p class="kick">Winter Arc</p><h1 class="page">Rank</h1>'+
+    '<ul class="facts" style="border-top:1px solid var(--rule)"><li><div class="fact"><span class="k">Overall</span><span class="v">'+total()+' points</span></div></li>'+
+    '<li><div class="fact"><span class="k">This week</span><span class="v">'+Math.round(c.total)+' / 100</span></div></li>'+
+    '<li><div class="fact"><span class="k">Verified</span><span class="v">'+Math.round(c.ver)+'%</span></div></li>'+
+    '<li><div class="fact"><span class="k">Streak</span><span class="v">'+S.meta.streak+' day'+(S.meta.streak===1?'':'s')+', best '+(S.meta.bestStreak||0)+'</span></div></li></ul>'+
+    (rows?'<p class="kick" style="margin:26px 0 0">Finished weeks</p><div style="margin-top:8px">'+rows+'</div>':'<p class="note">Your finished weeks will list here every Monday.</p>')+
+    '<p class="kick" style="margin:28px 0 0">Friends</p><p class="note" style="margin-top:8px">Live rankings with friends need accounts, which aren\u2019t connected yet. Until then, share your week and compare.</p>'+
+    '<button class="btn" data-act="share">Share my week</button>';
+}
+var CONFIRM=null;
+function confirmBtn(act,label,again){ return '<button class="linkbtn" data-act="'+act+'">'+(CONFIRM===act?again:label)+'</button>'; }
 function viewProfile(){
-  var G=[['Workout','4 sessions',S.workout.done+'/4',S.workout.done/4],['Deep work','10 hours',fmt(S.focus.done+S.focus.sec/3600)+'/10',(S.focus.done+S.focus.sec/3600)/10],
-    ['Sleep','7+ h, 6 nights',S.sleep.done+'/6',S.sleep.done/6],['Screen time','Under 3 h daily',S.screen.done+'/7',S.screen.done/7],
-    ['Diet','Photo daily',S.diet.done+'/7',S.diet.done/7],['Water','4 L daily',S.water.done+'/7',S.water.done/7]];
-  var goals=G.map(function(g){ return '<div class="goal"><div class="top"><b>'+g[0]+'</b><span>'+g[1]+', '+g[2]+'</span></div><div class="bar"><i style="width:'+Math.round(Math.min(1,g[3])*100)+'%"></i></div></div>'; }).join('');
-  return '<p class="kick">Winter Arc</p><h1 class="page">Profile</h1>'+
-    '<div class="block"><p class="kick">Locked this week</p><p class="note" style="margin:6px 0 14px">Set on Monday. Targets can\u2019t be lowered.</p>'+goals+'</div>'+
+  var g=S.goals, fh=S.focus.done+S.focus.sec/3600;
+  var G=[['Workout',g.workout+' sessions',S.workout.done+'/'+g.workout,S.workout.done/g.workout],['Deep work',g.focus+' hours',fmt(fh)+'/'+g.focus,fh/g.focus],
+    ['Sleep','7+ h, '+g.sleep+' nights',S.sleep.done+'/'+g.sleep,S.sleep.done/g.sleep],['Screen time','Under 3 h, '+g.screen+' days',S.screen.done+'/'+g.screen,S.screen.done/g.screen],
+    ['Diet','Photo, '+g.diet+' days',S.diet.done+'/'+g.diet,S.diet.done/g.diet],['Water','4 L, '+g.water+' days',S.water.done+'/'+g.water,S.water.done/g.water]];
+  var goals=G.map(function(x){ return '<div class="goal"><div class="top"><b>'+x[0]+'</b><span>'+x[1]+', '+x[2]+'</span></div><div class="bar"><i style="width:'+Math.round(Math.min(1,x[3])*100)+'%"></i></div></div>'; }).join('');
+  var who=S.meta.demo?'Demo data':(S.meta.name?S.meta.name:'You');
+  return '<p class="kick">'+who+'</p><h1 class="page">Profile</h1>'+
+    '<ul class="facts" style="border-top:1px solid var(--rule);margin-bottom:28px"><li><div class="fact"><span class="k">Challenge</span><span class="v">Day '+DAY+' of '+DAYS+(S.meta.start?', started '+S.meta.start:'')+'</span></div></li></ul>'+
+    '<div class="block"><p class="kick">Locked this week</p><p class="note" style="margin:6px 0 14px">Set on Monday. Targets can\u2019t be lowered.</p>'+goals+
+    '<button class="btn ghost" data-open="goals" style="margin-top:14px">Set next week\u2019s goals</button></div>'+
     '<div class="block"><p class="kick">Workout history</p><div id="hist" style="margin-top:10px"><p class="note">Loading\u2026</p></div></div>'+
+    '<div class="block"><p class="kick">Settings</p><div class="setrow2"><span>Rep sound</span><div class="seg" role="group" style="margin:0;width:150px"><button data-act="snd-on" aria-pressed="'+AUDIO.on+'">On</button><button data-act="snd-off" aria-pressed="'+!AUDIO.on+'">Off</button></div></div></div>'+
+    '<div class="block"><p class="kick">Your data</p><p class="note" style="margin:8px 0 6px">Everything lives on this device. Back it up before changing phones or clearing your browser.</p>'+
+    '<button class="btn ghost" data-act="export">Export backup</button><button class="btn ghost" data-act="import-pick">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>'+
     '<div class="block"><p class="kick">Privacy</p><p class="note" style="margin-top:8px">Pose tracking runs on your phone. Video is never recorded or uploaded. Only rep counts, form results and a fingerprint are kept.</p></div>'+
-    '<button class="linkbtn" data-act="reset">Reset demo data</button>';
+    '<div style="display:flex;gap:18px;flex-wrap:wrap">'+(S.meta.demo?confirmBtn('start-over','Start my real challenge','Tap again to leave demo mode'):confirmBtn('demo-load','Load demo data','Tap again, this replaces your data'))+(S.meta.demo?'':confirmBtn('start-over','Start over','Tap again to erase everything'))+'</div>';
 }
 function fillHistory(){
   idbAll().then(function(all){
@@ -1155,7 +1268,36 @@ function sheetPersonal(){
     '<ul class="meta"><li><span>Votes in</span><b>'+S.personal.votes+' of 3</b></li><li><span>Max points</span><b>10</b></li></ul>'+
     '<p class="note">Your 3 friends score it from 0 to 10 against the rubric you set. You don\u2019t vote on your own goal. Points appear when all votes are in.</p>';
 }
-function sheetHTML(id){ return id==='focus'?sheetFocus():id==='clean'?sheetClean():id==='personal'?sheetPersonal():sheetEvidence(id); }
+
+function opt(v,cur,label){ return '<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+(label||v)+'</option>'; }
+function sheetSetup(){
+  var t=ymd(new Date());
+  return head('Set up your arc')+'<p class="lead">84 days, 12 weeks. Your targets lock each Monday and can\u2019t be lowered once the week has started.</p>'+
+    '<label class="fld"><span>Your name</span><input id="f-name" type="text" maxlength="24" autocomplete="given-name" placeholder="Name"></label>'+
+    '<label class="fld"><span>Start date</span><input id="f-start" type="date" value="'+t+'"></label>'+
+    '<label class="fld"><span>Workouts per week</span><select id="f-workout">'+[2,3,4,5,6].map(function(n){return opt(n,4);}).join('')+'</select></label>'+
+    '<label class="fld"><span>Deep work hours per week</span><select id="f-focus">'+[5,8,10,12,15,20].map(function(n){return opt(n,10);}).join('')+'</select></label>'+
+    '<label class="fld"><span>Personal goal for week 1</span><input id="f-personal" type="text" maxlength="80" placeholder="e.g. Read 60 pages"></label>'+
+    '<button class="btn" data-act="setup-save">Start Winter Arc</button><button class="btn ghost" data-act="demo-load">Explore with demo data</button>'+
+    '<p class="note">Everything stays on this device until you connect friends.</p>';
+}
+function sheetGoals(){
+  var g=S.goalsNext, nw=Math.min(12,WEEK+1);
+  function sel(id,label,vals,cur){ return '<label class="fld"><span>'+label+'</span><select id="'+id+'">'+vals.map(function(n){return opt(n,cur);}).join('')+'</select></label>'; }
+  return head('Week '+nw+' goals')+'<p class="lead">These take effect on Monday and then lock. This week\u2019s targets stay as they are.</p>'+
+    sel('g-workout','Workouts',[1,2,3,4,5,6,7],g.workout)+sel('g-focus','Deep work hours',[3,5,8,10,12,15,20,25,30],g.focus)+
+    sel('g-sleep','Sleep nights (7+ h)',[3,4,5,6,7],g.sleep)+sel('g-screen','Screen time days (under 3 h)',[3,4,5,6,7],g.screen)+
+    sel('g-diet','Diet photo days',[3,4,5,6,7],g.diet)+sel('g-water','Water days (4 L)',[3,4,5,6,7],g.water)+
+    '<label class="fld"><span>Personal goal</span><input id="g-personal" type="text" maxlength="80" value="'+(g.personal||'').replace(/"/g,'&quot;')+'" placeholder="e.g. Finish two chapters"></label>'+
+    '<button class="btn" data-act="goals-save">Lock in week '+nw+'</button>';
+}
+function viewWelcome(){
+  return '<header class="topline"><span class="mast"><span class="kick">Winter Arc</span></span><span class="wk">12 weeks</span></header>'+
+    '<div class="dayrow" style="margin:34px 0 8px"><span class="lbl">Day</span><span class="num dots">1</span><span class="of">/ 84</span></div>'+
+    '<h1 class="page" style="margin:6px 0 12px">Twelve weeks.<br>Your arc.</h1><p class="lead">Train, focus, sleep, drink water and eat well, and prove it. Only verified activity scores.</p>'+
+    '<button class="cta" data-open="setup"><span>Set up your challenge</span>'+ARROW+'</button><button class="linkbtn" data-act="demo-load" style="margin-top:8px">Explore with demo data first</button>';
+}
+function sheetHTML(id){ if(id==='setup') return sheetSetup(); if(id==='goals') return sheetGoals(); return id==='focus'?sheetFocus():id==='clean'?sheetClean():id==='personal'?sheetPersonal():sheetEvidence(id); }
 function renderSheet(){ var r=$('#sheet-root'); if(!SHEET){ r.innerHTML=''; return; } r.innerHTML='<div class="backdrop" data-backdrop><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">'+sheetHTML(SHEET)+'</div></div>'; }
 function openSheet(id,el){ SHEET=id; opener=el||null; if(id==='clean') extRefresh(); if(EV[id]){ if(E.pending) URL.revokeObjectURL(E.pending.url); E.pending=null; E.warn=''; } renderSheet(); var f=document.querySelector('.sheet .x'); if(f) f.focus(); }
 function closeSheet(){ if(E.pending){ URL.revokeObjectURL(E.pending.url); E.pending=null; E.warn=''; } SHEET=null; renderSheet(); render(); save(); if(opener&&document.body.contains(opener)) opener.focus(); }
@@ -1226,6 +1368,7 @@ function screenPrep(err){
   showScreen('<p class="kick">Winter Arc</p><h2>'+(err||'Choose your workout')+'</h2>'+
     '<p class="sub">'+ex.tip+'</p><div class="tiles" role="group" aria-label="Exercise">'+tiles+'</div>'+
     '<div class="setrow"><span>Camera</span>'+seg('data-wo-cam','user','Front','environment','Rear',WO.facing)+'</div>'+
+    '<p class="sub" style="margin:2px 0 6px;font-size:12px">Rear ultra-wide shows the most of you. Front is easier to watch.</p>'+
     '<div class="setrow"><span>View</span>'+seg('data-wo-fit','1','Full view','0','Fill',WO.fit?'1':'0')+'</div>'+
     '<div class="setrow"><span>Counting</span>'+seg('data-wo-mode','precision','Precision','flexible','Flexible',WO.mode)+'</div>'+
     '<p class="sub" style="margin:10px 0 0;font-size:12px">Camera access is required to verify your workout. Video stays on your phone.</p>'+
@@ -1267,12 +1410,23 @@ function camConstraints(){
 }
 function getStream(){ return navigator.mediaDevices.getUserMedia(camConstraints()); }
 /* Rear cameras: prefer the ultra-wide lens when the browser exposes one (labels are only readable after permission). */
+/* Lens ranking from the device label. iOS names its lenses ("Back Ultra Wide Camera"); Android usually exposes only the
+   main lens per side, in which case the zoom range (down to 0.5x where offered) does the widening. */
+function lensRank(label){ label=(label||'').toLowerCase();
+  if(/tele|zoom|macro|depth/.test(label)) return 0;
+  if(/ultra.?wide|0\.5\s*x|120/.test(label)) return 4;
+  if(/wide/.test(label)&&!/dual|triple/.test(label)) return 3;
+  return 2; }
+function lensFacing(label){ label=(label||'').toLowerCase(); if(/front|user|selfie|facetime/.test(label)) return 'user'; if(/back|rear|environment/.test(label)) return 'environment'; return null; }
 async function preferUltraWide(){
-  if(WO.facing!=='environment'||WO.deviceId||!navigator.mediaDevices.enumerateDevices) return;
+  if(WO.deviceId||!navigator.mediaDevices.enumerateDevices) return;
   try{
-    var devs=await navigator.mediaDevices.enumerateDevices();
-    var w=devs.filter(function(d){ return d.kind==='videoinput'&&/ultra.?wide|0\.5\s*x/i.test(d.label||''); })[0];
-    if(w){ stopStream(); WO.deviceId=w.deviceId; WO.stream=await getStream(); }
+    var devs=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){ return d.kind==='videoinput'; });
+    var tr=WO.stream&&WO.stream.getVideoTracks()[0], curId=tr&&tr.getSettings?tr.getSettings().deviceId:null;
+    var cur=devs.filter(function(d){ return d.deviceId===curId; })[0];
+    var pool=devs.filter(function(d){ var f=lensFacing(d.label); return f===null||f===WO.facing; }).sort(function(x,y){ return lensRank(y.label)-lensRank(x.label); });
+    var best=pool[0];
+    if(best&&best.deviceId!==curId&&lensRank(best.label)>lensRank(cur&&cur.label)){ stopStream(); WO.deviceId=best.deviceId; WO.stream=await getStream(); }
   }catch(e){ WO.deviceId=null; if(!WO.stream) WO.stream=await getStream(); }
 }
 async function widenCamera(){
@@ -1315,7 +1469,7 @@ async function widerView(){
   if(WO.zoom&&WO.zoom.cur>WO.zoom.min+1e-6){ try{ await tr.applyConstraints({advanced:[{zoom:WO.zoom.min}]}); WO.zoom.cur=WO.zoom.min; toast('Zoomed out as far as it goes'); return; }catch(e){} }
   try{
     var devs=await navigator.mediaDevices.enumerateDevices(), cur=tr.getSettings&&tr.getSettings().deviceId;
-    var w=devs.filter(function(d){ return d.kind==='videoinput'&&d.deviceId!==cur&&/ultra.?wide|0\.5\s*x|wide/i.test(d.label||''); })[0];
+    var w=devs.filter(function(d){ var f=lensFacing(d.label); return d.kind==='videoinput'&&d.deviceId!==cur&&(f===null||f===WO.facing)&&lensRank(d.label)>=3; }).sort(function(x,y){ return lensRank(y.label)-lensRank(x.label); })[0];
     if(w){ WO.deviceId=w.deviceId; await restartStream(); toast('Switched to a wider lens'); return; }
   }catch(e){}
   if(!WO.widerTried){ WO.widerTried=true; await ensureAspect(); toast('Asked for the camera\u2019s full frame'); return; }
@@ -1528,14 +1682,24 @@ document.addEventListener('click',function(e){
     case 'ev-submit': submitEvidence(); break;
     case 'ext-check': extRefresh(); break;
     case 'tamper': S.clean.compromised=!S.clean.compromised; save(); renderSheet(); break;
-    case 'reset': S=JSON.parse(JSON.stringify(SEED)); save(); render(); toast('Demo data reset'); break;
+    case 'setup-save': saveSetup(); break;
+    case 'goals-save': saveGoals(); break;
+    case 'share': shareWeek(); break;
+    case 'export': exportBackup(); break;
+    case 'import-pick': var imp=$('#importFile'); if(imp) imp.click(); break;
+    case 'snd-on': AUDIO.on=true; try{ localStorage.setItem('wa.sound','1'); }catch(e){} audioUnlock(); playRep(1); render(); break;
+    case 'snd-off': AUDIO.on=false; try{ localStorage.setItem('wa.sound','0'); }catch(e){} render(); break;
+    case 'demo-load': case 'start-over':
+      var needs=(t.dataset.act==='start-over'||(S.meta.onboarded&&!S.meta.demo));
+      if(needs&&CONFIRM!==t.dataset.act){ CONFIRM=t.dataset.act; render(); setTimeout(function(){ if(CONFIRM===t.dataset.act){ CONFIRM=null; render(); } },4000); break; }
+      CONFIRM=null; S=(t.dataset.act==='demo-load')?demoState():blankState(); syncClock(); save(); if(SHEET){ SHEET=null; renderSheet(); } TAB='home'; HOME_ANIM=true; window.scrollTo(0,0); render(); toast(t.dataset.act==='demo-load'?'Demo data loaded':'Fresh start'); if(t.dataset.act==='start-over') setTimeout(function(){ if(!SHEET&&!WO) openSheet('setup'); },250); break;
   }
 });
-document.addEventListener('change',function(e){ if(e.target&&e.target.id==='file') onFile(e.target.files&&e.target.files[0]); });
+document.addEventListener('change',function(e){ if(e.target&&e.target.id==='file') onFile(e.target.files&&e.target.files[0]); if(e.target&&e.target.id==='importFile'&&e.target.files[0]){ importBackup(e.target.files[0]); e.target.value=''; } });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!WO&&SHEET) closeSheet(); });
 document.addEventListener('visibilitychange',function(){
   if(document.hidden&&S.focus.running){ S.focus.running=false; S.focus.paused=true; save(); }
-  if(!document.hidden&&!WO){ extRefresh(); if(SHEET==='focus') renderSheet(); else if(!SHEET) render(); }
+  if(!document.hidden&&!WO){ if(syncClock()) render(); extRefresh(); if(SHEET==='focus') renderSheet(); else if(!SHEET) render(); }
 });
 var tick=0;
 setInterval(function(){
@@ -1544,8 +1708,12 @@ setInterval(function(){
   if(tick%10===0) save(); if(tick%30===0&&!SHEET&&!WO&&TAB==='home') render();
 },1000);
 setInterval(function(){ if(!document.hidden&&!WO) extRefresh(); },60000);
-render();
+/* offline + instant loads once installed; the pose model and wasm are cached after the first download */
+try{ if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)||(location.hostname==='localhost'&&'serviceWorker' in navigator)){ if(!/claude|anthropic/i.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){}); } }catch(e){}
+syncClock(); render();
 extRefresh();
+if(!S.meta.onboarded) setTimeout(function(){ if(!SHEET&&!WO) openSheet('setup'); },350);
+setInterval(function(){ if(document.hidden) return; var was=DAY; if(syncClock()&&!SHEET&&!WO){ render(); } },60000);
 })();
 </script>
 </body>
